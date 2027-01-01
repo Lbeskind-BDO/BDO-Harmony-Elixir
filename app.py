@@ -159,7 +159,7 @@ class HarmonyElixirApp(NotifierMixin, UpdaterMixin, SubRecipeMixin, HzSyncMixin)
                 is_checked = bool(self.saved_state.get(item, self.saved_state.get("마력이 깃든 촉매제", False) if item == "응축된 마력이 깃든 촉매제" else False))
                 self.global_materials[item] = {"name": item, "base_qty": 0, "is_done": tk.BooleanVar(value=is_checked)}
 
-        self.watermark_label = tk.Label(self.root, text="by 리베스킨트", font=("맑은 고딕", 10, "italic"), bg=self.color_bg, fg="#666666")
+        self.watermark_label = tk.Label(self.root, text="by 달무리사서", font=("맑은 고딕", 10, "italic"), bg=self.color_bg, fg="#666666")
         self.watermark_label.pack(side="bottom", anchor="e", fill="x", padx=25, pady=(0, 10))
 
         self.setup_variant_selector()
