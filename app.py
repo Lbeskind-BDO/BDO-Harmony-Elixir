@@ -10,7 +10,7 @@ import subprocess
 import webbrowser
 from PIL import Image, ImageTk
 from kakao_notify import KakaoClient, NotifierMixin
-from sub_recipes import SubRecipeMixin
+from sub_recipes import SubRecipeMixin, find_of
 from hz_sync import HzSyncMixin
 from ui_round import RoundFrame, RoundButton, apply_round_tabs
 
@@ -827,7 +827,13 @@ class HarmonyElixirApp(NotifierMixin, UpdaterMixin, SubRecipeMixin, HzSyncMixin)
                                          self.load_icon(sub_elixir, size=(28, 28)), card_rows, n_rows=5,
                                          gold=self.color_gold)
                 self.recipe_wrappers[sub_elixir] = sub_wrapper
-                if main_elixir != "기타 비약": sub_wrapper.pack(fill="x", padx=2, pady=3)
+                if main_elixir != "기타 비약":
+                    sub_wrapper.pack(fill="x", padx=2, pady=(3, 0))
+                    _fd = find_of(sub_elixir)
+                    if _fd:
+                        self._copy_bar(container, _fd)   # 카드 바로 아래 인게임 검색용 복사 바 (모든 카드 높이가 같아 줄이 맞음)
+                    else:
+                        tk.Frame(container, height=3, bg=self.color_panel).pack()
                 self.recipe_ui_items_list.extend(sub_wrapper.qty_items)
                 self.bind_card(f"{main_elixir}_{sub_elixir}", sub_wrapper)
 
@@ -840,6 +846,40 @@ class HarmonyElixirApp(NotifierMixin, UpdaterMixin, SubRecipeMixin, HzSyncMixin)
                                       relief="flat", pady=6, command=self.reset_recipe_states)
                 reset_btn.pack(fill="x")
                 self.build_timer_controls(col_frame) 
+
+    def _copy_bar(self, parent, txt):
+        import tkinter.font as _tkf
+        b = RoundButton(parent, text=txt, font=("맑은 고딕", 9, "bold"), bg=self.color_alt,
+                        fg=self.color_text, activebackground=self.color_border,
+                        activeforeground=self.color_gold, relief="flat", pady=1, cursor="hand2")
+        b.config(width=10)
+        b.pack(fill="x", padx=6, pady=(1, 2))
+
+        def _fit(e, b=b, t=txt):
+            if getattr(b, "_fw", None) == e.width:
+                return
+            b._fw = e.width
+            avail = e.width - 12
+            fnt = ("맑은 고딕", 7, "bold")
+            for sz in (9, 8, 7):
+                fnt = ("맑은 고딕", sz, "bold")
+                k = (sz, t)
+                if k not in _FIT_W:
+                    _FIT_W[k] = _tkf.Font(font=fnt).measure(t)
+                if _FIT_W[k] <= avail:
+                    break
+            if b._font != fnt:
+                b.config(font=fnt)
+        b.bind("<Configure>", _fit, add="+")
+
+        def _do(b=b, t=txt):
+            self.root.clipboard_clear()
+            self.root.clipboard_append(t)
+            self.root.update()
+            b.config(text="✔ 복사되었습니다")
+            self.root.after(1000, lambda: b.config(text=t))
+        b.config(command=_do)
+        return b
 
     def _card_colors(self, val):
         if val == 0:
