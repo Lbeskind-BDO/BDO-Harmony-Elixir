@@ -63,7 +63,12 @@ class SubRecipeMixin:
             row.pack(fill="x", padx=2, pady=(0, 4))
             for i, nm in enumerate(names):
                 row.grid_columnconfigure(i, weight=1, uniform="subcard")
-                self._build_sub_card(row, nm).grid(row=0, column=i, sticky="new", padx=2, pady=3)
+                cell = tk.Frame(row, bg=self.color_panel)
+                cell.grid(row=0, column=i, sticky="new", padx=2, pady=3)
+                self._build_sub_card(cell, nm).pack(fill="x")
+                _fd = find_of(nm)
+                if _fd:
+                    self._copy_bar(cell, _fd)   # 카드 아래 인게임 검색용 복사 바
         # 하위 탭 전용 해제 함수 분리 (영약 탭 '전체 해제'와 섞이지 않게)
         self.sub_reset_funcs = self.recipe_reset_funcs[before:]
         del self.recipe_reset_funcs[before:]
