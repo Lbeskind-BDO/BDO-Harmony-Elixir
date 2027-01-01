@@ -14,6 +14,7 @@ from sub_recipes import SubRecipeMixin
 from hz_sync import HzSyncMixin
 from ui_round import RoundFrame, RoundButton, apply_round_tabs
 
+_FIT_W = {}
 from app_core import (APP_TITLE, CURRENT_VERSION, UpdaterMixin, get_data_dir,
                       acquire_single_instance)
 
@@ -787,11 +788,17 @@ class HarmonyElixirApp(NotifierMixin, UpdaterMixin, SubRecipeMixin, HzSyncMixin)
                 _cp.pack(side="bottom", fill="x", padx=10, pady=(2, 6))
                 def _fit(e, b=_cp, t=_txt):
                     import tkinter.font as _tkf
+                    if getattr(b, "_fw", None) == e.width:
+                        return
+                    b._fw = e.width
                     avail = e.width - 20
                     fnt = ("맑은 고딕", 7, "bold")
                     for sz in (10, 9, 8, 7):
                         fnt = ("맑은 고딕", sz, "bold")
-                        if _tkf.Font(font=fnt).measure(t) <= avail:
+                        _k = (sz, t)
+                        if _k not in _FIT_W:
+                            _FIT_W[_k] = _tkf.Font(font=fnt).measure(t)
+                        if _FIT_W[_k] <= avail:
                             break
                     if b._font != fnt:
                         b.config(font=fnt)

@@ -11,6 +11,19 @@ OUTLINE = "#3d3221"
 
 _cache = {}
 
+def _thr(w, fn, ms=70):
+    """리사이즈 중 재그리기를 일정 간격으로만 수행 (창 크기 조절 버벅임 방지)"""
+    if getattr(w, "_thr_j", None):
+        return
+    def run():
+        w._thr_j = None
+        try:
+            fn()
+        except tk.TclError:
+            pass
+    w._thr_j = w.after(ms, run)
+
+
 
 def _aa_image(w, h, r, fill, line, lw, pbg):
     """PIL 4배 슈퍼샘플링으로 안티앨리어싱된 둥근 사각형 이미지 생성 (Tk 캔버스 도형은 계단 현상이 심함)"""
@@ -59,7 +72,7 @@ class RoundFrame(tk.Canvas):
         kw.setdefault("width", 1)
         kw.setdefault("height", 1)
         super().__init__(master, bg=pbg, highlightthickness=0, bd=0, **kw)
-        self.bind("<Configure>", lambda e: self._draw(), add="+")
+        self.bind("<Configure>", lambda e: _thr(self, self._draw), add="+")
         self._spacers = []
         if pady:
             for sd in ("top", "bottom"):
@@ -151,7 +164,7 @@ class RoundButton(tk.Canvas):
         w = f.measure(text) + 2 * padx
         h = f.metrics("linespace") + 2 * pady
         super().__init__(master, width=w, height=h, bg=pbg, highlightthickness=0, bd=0, cursor=cursor)
-        self.bind("<Configure>", lambda e: self._draw())
+        self.bind("<Configure>", lambda e: _thr(self, self._draw))
         self.bind("<Enter>", lambda e: self._set_hover(True))
         self.bind("<Leave>", lambda e: self._set_hover(False))
         self.bind("<ButtonRelease-1>", self._release)

@@ -67,7 +67,7 @@ class RecipeCard(tk.Canvas):
                                  font=F_QTY, fill="#888888", anchor="e")
             self.i_rows.append((a, b, q))
             self.qty_items.append({"base_qty": float(base), "lbl_qty": _Qty(self, q)})
-        self.bind("<Configure>", lambda e: self._layout(), add="+")
+        self.bind("<Configure>", lambda e: self._cfg_thr(), add="+")
 
     # ---- 호환: RoundFrame 처럼 highlightbackground 로 테두리색 변경 (깜빡임 효과 등) ----
     def configure(self, cnf=None, **kw):
@@ -84,6 +84,17 @@ class RecipeCard(tk.Canvas):
         if key == "highlightbackground":
             return self._c[0]
         return super().cget(key)
+
+    def _cfg_thr(self):
+        if getattr(self, "_thr_j", None):
+            return
+        def run():
+            self._thr_j = None
+            try:
+                self._layout()
+            except tk.TclError:
+                pass
+        self._thr_j = self.after(70, run)
 
     def set_colors(self, c):
         self._c = tuple(c)
