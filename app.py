@@ -303,11 +303,13 @@ class HarmonyElixirApp(NotifierMixin, UpdaterMixin, SubRecipeMixin, HzSyncMixin)
         self.right_grip.place(relx=1.0, rely=0.0, relheight=1.0, width=5, anchor="ne")
         self.right_grip.bind("<ButtonPress-1>", lambda e: self.start_resize(e, 'e'))
         self.right_grip.bind("<B1-Motion>", self.do_resize)
+        self.right_grip.bind("<ButtonRelease-1>", self.end_resize)
 
         self.bottom_grip = tk.Frame(self.root, bg=self.color_bg, cursor="sb_v_double_arrow")
         self.bottom_grip.place(relx=0.0, rely=1.0, relwidth=1.0, height=5, anchor="sw")
         self.bottom_grip.bind("<ButtonPress-1>", lambda e: self.start_resize(e, 's'))
         self.bottom_grip.bind("<B1-Motion>", self.do_resize)
+        self.bottom_grip.bind("<ButtonRelease-1>", self.end_resize)
 
         self.corner_canvas = tk.Canvas(self.root, bg=self.color_bg, width=15, height=15, highlightthickness=0, cursor="size_nw_se")
         self.corner_canvas.place(relx=1.0, rely=1.0, anchor="se")
@@ -318,6 +320,7 @@ class HarmonyElixirApp(NotifierMixin, UpdaterMixin, SubRecipeMixin, HzSyncMixin)
 
         self.corner_canvas.bind("<ButtonPress-1>", lambda e: self.start_resize(e, 'se'))
         self.corner_canvas.bind("<B1-Motion>", self.do_resize)
+        self.corner_canvas.bind("<ButtonRelease-1>", self.end_resize)
 
     def start_resize(self, event, direction):
         self._resize_start_x = event.x_root
@@ -325,6 +328,18 @@ class HarmonyElixirApp(NotifierMixin, UpdaterMixin, SubRecipeMixin, HzSyncMixin)
         self._start_width = self.root.winfo_width()
         self._start_height = self.root.winfo_height()
         self._resize_dir = direction
+        self._resize_size = (self._start_width, self._start_height)
+        self._resize_pos = (self.root.winfo_x(), self.root.winfo_y())
+        try:
+            g = tk.Toplevel(self.root)
+            g.overrideredirect(True)
+            g.attributes("-topmost", True)
+            g.attributes("-alpha", 0.28)
+            g.configure(bg=self.color_gold)
+            g.geometry(f"{self._start_width}x{self._start_height}+{self._resize_pos[0]}+{self._resize_pos[1]}")
+            self._ghost = g
+        except tk.TclError:
+            self._ghost = None
 
     def do_resize(self, event):
         dx = event.x_root - self._resize_start_x
@@ -333,7 +348,23 @@ class HarmonyElixirApp(NotifierMixin, UpdaterMixin, SubRecipeMixin, HzSyncMixin)
         new_height = self._start_height
         if 'e' in self._resize_dir: new_width = max(1100, self._start_width + dx)
         if 's' in self._resize_dir: new_height = max(700, self._start_height + dy)
-        self.root.geometry(f"{new_width}x{new_height}")
+        self._resize_size = (new_width, new_height)
+        g = getattr(self, "_ghost", None)
+        if g is not None:
+            # 무거운 본 창은 건드리지 않고 윤곽만 이동 (끊김 없음)
+            g.geometry(f"{new_width}x{new_height}+{self._resize_pos[0]}+{self._resize_pos[1]}")
+        else:
+            self.root.geometry(f"{new_width}x{new_height}")
+
+    def end_resize(self, event=None):
+        g = getattr(self, "_ghost", None)
+        self._ghost = None
+        if g is not None:
+            try: g.destroy()
+            except tk.TclError: pass
+        sz = getattr(self, "_resize_size", None)
+        if sz and sz != (self.root.winfo_width(), self.root.winfo_height()):
+            self.root.geometry(f"{sz[0]}x{sz[1]}")
 
     def apply_win11_round_corners(self):
         if os.name == 'nt':
